@@ -1,0 +1,5 @@
+{
+  "githubRepo": "tdzinz/fb-scanner-pro",
+  "autoCheckOnStartup": true,
+  "note": "Repo chính thức để kiểm tra và tự động cập nhật nóng file app.asar qua GitHub Releases."
+}

@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FB Scanner Pro v2.0</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div class="app-layout">
+    <!-- TOP BAR -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-logo">FB</div>
+        <div>
+          <div class="brand-name">FB Scanner Pro <span class="ver-tag" id="app-ver-tag">v2.0.0</span></div>
+          <div class="brand-sub">Hội Nhóm & Trang Cá Nhân · Xuất Hồ Sơ AI · Tự cập nhật từ xa</div>
+        </div>
+      </div>
+
+      <div class="browser-nav">
+        <button class="icon-btn" id="btn-back" title="Quay lại">◀</button>
+        <button class="icon-btn" id="btn-fwd" title="Tiến tới">▶</button>
+        <button class="icon-btn" id="btn-reload" title="Tải lại">↻</button>
+        <input type="text" id="url-bar" class="url-input" value="https://www.facebook.com/" />
+        <button class="btn btn-ghost btn-sm" id="btn-go">Đi tới</button>
+        <button class="btn btn-ghost btn-sm" id="btn-home-fb">Facebook</button>
+      </div>
+
+      <div class="top-right">
+        <button class="btn-update-top" id="btn-open-updater" title="Kiểm tra & cài đặt cập nhật từ xa">🔄 Cập nhật</button>
+        <span class="status-badge" id="status-badge"><span class="dot"></span> Sẵn sàng</span>
+      </div>
+    </header>
+
+    <!-- UPDATE BANNER (hiện khi có bản mới từ GitHub) -->
+    <div class="update-banner" id="update-banner" style="display:none;">
+      <span id="update-banner-text">Có phiên bản mới!</span>
+      <div style="display:flex;gap:6px;align-items:center;">
+        <button class="btn btn-success btn-sm" id="btn-banner-apply">Cập nhật ngay</button>
+        <button class="btn btn-ghost btn-sm" id="btn-banner-close">Để sau</button>
+      </div>
+    </div>
+
+    <!-- MAIN SPLIT VIEW -->
+    <div class="split-body">
+      <!-- LEFT: EMBEDDED BROWSER -->
+      <section class="left-pane">
+        <webview
+          id="fb-webview"
+          src="https://www.facebook.com/"
+          partition="persist:fb_session"
+          allowpopups
+        ></webview>
+      </section>
+
+      <!-- RIGHT: MODE TABS + WORKSPACE -->
+      <section class="right-pane">
+        <!-- Mode Switcher Tabs -->
+        <div class="mode-tabs">
+          <button class="mode-tab active" data-mode="group">🏢 Quét Hội Nhóm (Từ khóa & Đợt)</button>
+          <button class="mode-tab" data-mode="profile">👤 Quét Trang Cá Nhân (Hồ sơ AI)</button>
+        </div>
+
+        <!-- ==================== MODE 1: GROUP SCANNER ==================== -->
+        <div class="mode-pane active" id="pane-group">
+          <div class="card">
+            <div class="group-bar">
+              <span class="pill" id="group-pill">CHƯA VÀO NHÓM</span>
+              <span class="group-title" id="group-title">Đăng nhập Facebook bên trái rồi mở hội nhóm cần tìm</span>
+            </div>
+
+            <div class="search-row" style="align-items:stretch;">
+              <textarea id="kw-input" class="text-input" rows="2" placeholder="Liệt kê các từ khóa (mỗi dòng 1 từ khóa hoặc ngăn cách dấu phẩy)&#10;VD: thi công, sàn nhựa, Hà Nội, báo giá"></textarea>
+              <div style="display:flex;flex-direction:column;gap:5px;">
+                <button class="btn btn-primary btn-sm" id="btn-scan-selected" title="Tìm và quét bài viết chứa TẤT CẢ các pill từ khóa đang chọn">▶ Quét theo pill đã chọn</button>
+                <button class="btn btn-ghost btn-sm" id="btn-search-group" title="Mở trang tìm kiếm Facebook bằng các pill đang chọn">Mở tìm kiếm</button>
+              </div>
+            </div>
+
+            <div class="pill-picker-wrap">
+              <div class="pill-picker-head">
+                <span>Chọn từ khóa kết hợp (bài viết phải chứa <b>TẤT CẢ</b> pill đang bật):</span>
+                <div style="display:flex;gap:4px;">
+                  <button class="mini-link-btn" id="btn-pill-all">Chọn hết</button>
+                  <button class="mini-link-btn" id="btn-pill-none">Bỏ chọn</button>
+                </div>
+              </div>
+              <div class="pill-list" id="kw-pills">
+                <span class="pill-empty">Gõ từ khóa ở ô trên để hiện các nút chọn nhanh...</span>
+              </div>
+            </div>
+
+            <div class="controls-row">
+              <div class="seg" id="speed-seg">
+                <button class="seg-btn" data-speed="safe">An toàn</button>
+                <button class="seg-btn active" data-speed="balanced">Cân bằng</button>
+                <button class="seg-btn" data-speed="fast">Nhanh</button>
+              </div>
+              <label class="chk-inline">
+                <input type="checkbox" id="chk-exact-phrase" checked />
+                <span>Đủ tất cả pill</span>
+              </label>
+              <label class="chk-inline">
+                <input type="checkbox" id="chk-dedup-content" checked />
+                <span>Lọc trùng ND</span>
+              </label>
+              <button class="btn btn-ghost btn-sm" id="btn-start-scan">▶ Quét trang này</button>
+              <button class="btn btn-danger btn-sm" id="btn-stop-scan" disabled>⏹ Dừng</button>
+            </div>
+          </div>
+
+          <div class="batches-bar">
+            <div class="batches-list" id="batches-list"></div>
+            <div style="display:flex;gap:5px;flex-shrink:0;">
+              <button class="btn btn-ghost btn-sm" id="btn-new-batch">+ Đợt mới</button>
+              <button class="btn btn-ghost btn-sm" id="btn-clear">Xóa đợt</button>
+            </div>
+          </div>
+
+          <div class="toolbar">
+            <div class="stats-inline">
+              <span>Đã gom: <b id="stat-total">0</b> bài</span>
+              <span>Có SĐT: <b id="stat-phone">0</b></span>
+            </div>
+            <input type="text" id="table-filter" class="filter-input" placeholder="Lọc nhanh tiêu đề, nội dung, SĐT..." />
+            <div class="export-btns">
+              <button class="btn btn-success btn-sm" id="btn-export-csv" disabled>Xuất CSV đợt này</button>
+              <button class="btn btn-dark btn-sm" id="btn-export-md" disabled>Xuất AI (.md)</button>
+              <button class="btn btn-ghost btn-sm" id="btn-export-all-batches">Gộp tất cả đợt</button>
+              <button class="btn btn-ghost btn-sm" id="btn-open-folder" title="Mở thư mục output">📁</button>
+            </div>
+          </div>
+
+          <div class="table-outer">
+            <div class="table-wrap" id="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th style="width:44px;">STT</th>
+                    <th style="width:95px;">Từ khóa</th>
+                    <th style="width:145px;">Link FB</th>
+                    <th>Tiêu đề & Tóm tắt</th>
+                    <th style="width:115px;">Người đăng</th>
+                    <th style="width:98px;">SĐT</th>
+                  </tr>
+                </thead>
+                <tbody id="results-tbody">
+                  <tr class="empty-row">
+                    <td colspan="6">Chưa có bài viết nào. Liệt kê từ khóa → chọn <b>Pill từ khóa</b> → bấm <b>Quét theo pill đã chọn</b>.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="table-scroll-btns">
+              <button class="scroll-fab" id="btn-scroll-top">⬆ Đầu</button>
+              <button class="scroll-fab" id="btn-scroll-bottom">⬇ Cuối</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- ==================== MODE 2: PERSONAL PROFILE SCANNER ==================== -->
+        <div class="mode-pane" id="pane-profile">
+          <div class="card">
+            <div class="group-bar">
+              <span class="pill" style="background:#f0fdf4;color:#15803d;border-color:#bbf7d0;" id="prof-pill">TRANG CÁ NHÂN</span>
+              <span class="group-title" id="prof-name">Mở 1 trang cá nhân Facebook bên trái rồi bấm Quét</span>
+              <button class="mini-link-btn" id="btn-prof-detect">Nhận diện</button>
+            </div>
+
+            <div class="prof-intro-preview" id="prof-intro-box">
+              Tiểu sử & Giới thiệu sẽ tự động trích xuất khi bạn quét trang cá nhân...
+            </div>
+
+            <div class="controls-row">
+              <div class="seg" id="prof-speed-seg">
+                <button class="seg-btn" data-speed="safe">An toàn</button>
+                <button class="seg-btn active" data-speed="balanced">Cân bằng</button>
+                <button class="seg-btn" data-speed="fast">Nhanh</button>
+              </div>
+              <label class="chk-inline" title="Tải toàn bộ ảnh bài viết trên trang cá nhân về thư mục images/ khi xuất">
+                <input type="checkbox" id="chk-prof-download-img" checked />
+                <span>Tải ảnh về thư mục</span>
+              </label>
+              <button class="btn btn-primary btn-sm" id="btn-prof-start">▶ Quét trang cá nhân</button>
+              <button class="btn btn-danger btn-sm" id="btn-prof-stop" disabled>⏹ Dừng</button>
+              <button class="btn btn-ghost btn-sm" id="btn-prof-clear">Xóa</button>
+            </div>
+          </div>
+
+          <div class="toolbar">
+            <div class="stats-inline">
+              <span>Bài: <b id="prof-stat-posts">0</b></span>
+              <span>Ảnh: <b id="prof-stat-imgs" style="color:#0284c7;">0</b></span>
+              <span>Video/Reel: <b id="prof-stat-vids" style="color:#9333ea;">0</b></span>
+            </div>
+            <div class="export-btns">
+              <button class="btn btn-success btn-sm" id="btn-prof-export" disabled>📁 Xuất Hồ Sơ AI + Tải Ảnh</button>
+              <button class="btn btn-ghost btn-sm" id="btn-prof-open-folder" title="Mở thư mục output">📁 Thư mục</button>
+            </div>
+          </div>
+
+          <div class="table-outer">
+            <div class="table-wrap" id="prof-table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th style="width:42px;">STT</th>
+                    <th style="width:92px;">Thời gian</th>
+                    <th>Nội dung bài đăng</th>
+                    <th style="width:95px;">Ảnh / Video</th>
+                    <th style="width:125px;">Link bài</th>
+                  </tr>
+                </thead>
+                <tbody id="prof-tbody">
+                  <tr class="empty-row">
+                    <td colspan="5">Vào 1 trang cá nhân Facebook bên trái rồi bấm <b>▶ Quét trang cá nhân</b> để gom toàn bộ bài viết, ảnh, video và xuất Hồ sơ phân tích khách hàng cho AI Agent.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="table-scroll-btns">
+              <button class="scroll-fab" id="btn-prof-top">⬆ Đầu</button>
+              <button class="scroll-fab" id="btn-prof-bottom">⬇ Cuối</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- SHARED LOG BOX -->
+        <div class="log-box" id="log-box">Sẵn sàng (v2.0.0). Phiên đăng nhập Facebook được lưu cố định trên ổ E:.\n</div>
+      </section>
+    </div>
+  </div>
+
+  <!-- MODAL CẬP NHẬT TỪ XA (GITHUB RELEASES) -->
+  <div class="modal-backdrop" id="update-modal" style="display:none;">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3>🔄 Cập nhật từ xa (GitHub Releases)</h3>
+        <button class="mini-link-btn" id="btn-modal-close">✕</button>
+      </div>
+      <div class="modal-body">
+        <div style="font-size:12.5px;color:#334155;">
+          Phiên bản hiện tại: <b id="modal-cur-ver">2.0.0</b>
+        </div>
+        <div class="form-field">
+          <label>GitHub Repository (dạng <code>ten-user/ten-repo</code>):</label>
+          <input type="text" id="input-github-repo" class="text-input" placeholder="VD: nguyenvana/fb-scanner-updates" />
+        </div>
+        <div class="modal-status" id="modal-update-status">
+          Nhập GitHub Repo của bạn để bật tự động kiểm tra & cập nhật nóng (~5MB, giữ nguyên đăng nhập Facebook cho mọi máy đang dùng app).
+        </div>
+        <div class="modal-actions">
+          <button class="btn btn-primary btn-sm" id="btn-modal-check">Lưu & Kiểm tra bản mới</button>
+          <button class="btn btn-success btn-sm" id="btn-modal-apply" style="display:none;">Cập nhật ngay</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="./app.js"></script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+# Dữ liệu nhạy cảm & phiên đăng nhập Facebook (TUYỆT ĐỐI KHÔNG PUSH)
+data/
+output/
+backups/
+tmp/
+
+# Thư viện & bản build nặng (file app.asar phát hành qua GitHub Releases)
+node_modules/
+dist/
+*.asar
+*.exe
+*.zip
+*.log

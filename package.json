@@ -1,0 +1,15 @@
+{
+  "name": "fb-group-app",
+  "version": "2.0.0",
+  "description": "App Desktop tích hợp trình duyệt Facebook & quét bài viết theo từ khóa, xuất Excel và Markdown cho AI",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron ."
+  },
+  "dependencies": {
+    "electron": "^35.0.0"
+  },
+  "devDependencies": {
+    "@electron/packager": "^20.3.1"
+  }
+}
